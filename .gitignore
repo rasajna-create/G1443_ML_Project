@@ -1,1 +1,6 @@
 .envdataset/mp_full_dataset.json
+
+.venv/
+
+__pycache__/
+*.pyc

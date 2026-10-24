@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electrode voltage predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #E8EDF0;
+  --grid-major: #C5D1D9;
+  --grid-minor: #DCE4E9;
+  --panel: #F8FAFB;
+  --ink: #12202B;
+  --ink-soft: #4B5C69;
+  --rule: #B4C1CA;
+  --blue: #0F5BD8;
+  --lcd-bg: #C8D3A0;
+  --lcd-fg: #1E2A12;
+  --gbr: #E69F00;
+  --svr: #009E73;
+  --krr: #CC79A7;
+  --warn-bg: #FBEFD3;
+  --err-bg: #F8DCD6;
+  --font-ui: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { color-scheme: light; }
+body {
+  margin: 0;
+  font: 400 1rem/1.5 var(--font-ui);
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 48px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; letter-spacing: 0.005em; }
+h1 { font-size: clamp(2.1rem, 4.5vw, 3rem); line-height: 1.05; }
+h2 { font-size: 1.6rem; line-height: 1.15; }
+h3 { font-size: 1.2rem; }
+.lede { max-width: 62ch; margin: 10px 0 0; color: var(--ink-soft); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+#wake, .notice { margin: 16px 0 0; padding: 10px 14px; background: var(--warn-bg); border-left: 4px solid var(--gbr); max-width: 80ch; }
+.error { margin: 14px 0 0; padding: 10px 14px; background: var(--err-bg); border-left: 4px solid #B3361F; }
+[hidden] { display: none !important; }
+
+.tabs { display: flex; gap: 28px; margin: 28px 0 0; border-bottom: 2px solid var(--ink); }
+.tabs button {
+  font: 600 1.25rem var(--font-display); color: var(--ink-soft); background: none; border: 0;
+  padding: 8px 0 6px; margin-bottom: -2px; border-bottom: 5px solid transparent; cursor: pointer;
+}
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--blue); }
+
+.layout { display: grid; grid-template-columns: minmax(290px, 360px) 1fr; gap: 20px; margin-top: 20px; align-items: start; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+.panel { background: var(--panel); padding: 20px; }
+.panel > * + * { margin-top: 16px; }
+
+label { display: block; font-weight: 500; font-size: 0.9rem; margin-bottom: 4px; }
+input, select {
+  width: 100%; font: inherit; color: var(--ink); background: #fff;
+  border: 1px solid var(--rule); border-radius: 4px; padding: 8px 10px; min-height: 40px;
+}
+input[type=number] { font-variant-numeric: tabular-nums; }
+.unit { color: var(--ink-soft); font-weight: 400; }
+button.primary {
+  font: 600 1rem var(--font-ui); color: #fff; background: var(--ink); border: 0; border-radius: 4px;
+  padding: 11px 18px; min-height: 44px; cursor: pointer;
+}
+button.primary:hover { background: #1d3345; }
+button.primary[disabled] { opacity: .55; cursor: progress; }
+button.quiet {
+  font: 500 0.9rem var(--font-ui); color: var(--blue); background: none; border: 0; padding: 6px 0; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+/* Results */
+.empty { color: var(--ink-soft); max-width: 52ch; }
+.summary { display: flex; flex-wrap: wrap; gap: 14px; }
+.reading { min-width: 150px; }
+.lcd {
+  background: var(--lcd-bg); color: var(--lcd-fg); border-radius: 3px; padding: 4px 12px;
+  box-shadow: inset 0 2px 5px rgba(30,42,18,.35);
+  font: 600 2.1rem/1.2 var(--font-display); font-variant-numeric: tabular-nums; text-align: right;
+}
+.lcd small { font-size: 1.05rem; margin-left: 4px; }
+.reading .cap { font-size: 0.85rem; color: var(--ink-soft); margin-top: 4px; }
+.lcd.big { font-size: clamp(3rem, 8vw, 4.6rem); padding: 6px 18px; display: inline-block; min-width: 260px; }
+.lcd.big small { font-size: 1.6rem; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 0.9rem; color: var(--ink-soft); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart { width: 100%; height: auto; display: block; background: #fff; }
+.chart text { font: 500 12px var(--font-ui); fill: var(--ink-soft); }
+.note { font-size: 0.9rem; color: var(--ink-soft); max-width: 70ch; }
+
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th { font-weight: 600; background: #fff; position: sticky; top: 0; }
+th:last-child, td:last-child { text-align: left; }
+.tablewrap { max-height: 380px; overflow-y: auto; }
+
+/* Custom form */
+fieldset { border: 0; padding: 0; margin: 0; }
+legend { font: 600 1.2rem var(--font-display); padding: 0; margin-bottom: 10px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+table.elements th, table.elements td { text-align: left; padding: 4px 6px 4px 0; border: 0; background: none; position: static; }
+table.elements input { min-width: 80px; }
+.agree { margin-top: 10px; max-width: 60ch; }
+.agree.high { border-left: 4px solid var(--svr); padding-left: 12px; }
+.agree.medium { border-left: 4px solid var(--gbr); padding-left: 12px; }
+.agree.low { border-left: 4px solid #B3361F; padding-left: 12px; }
+.models { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 4px; max-width: 320px; font-variant-numeric: tabular-nums; }
+.models li { display: flex; align-items: center; gap: 8px; }
+.models li b { margin-left: auto; font-weight: 600; }
+.warnlist { margin: 12px 0 0; padding: 10px 14px 10px 30px; background: var(--warn-bg); max-width: 70ch; }
+footer { margin-top: 36px; color: var(--ink-soft); font-size: 0.9rem; max-width: 80ch; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Electrode voltage predictor</h1>
+    <p class="lede">Predicts the average voltage of battery electrode materials with a stacked machine-learning model trained on Materials Project data. Look up a known material to compare against DFT, or enter your own candidate.</p>
+    <div id="wake" hidden>The free server is waking up. The first load can take about a minute.</div>
+    <div id="fatal" class="error" role="alert" hidden></div>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Mode">
+    <button role="tab" id="tab-known" aria-selected="true" aria-controls="panel-known">Known material</button>
+    <button role="tab" id="tab-custom" aria-selected="false" aria-controls="panel-custom">Custom candidate</button>
+  </div>
+
+  <!-- KNOWN MATERIAL -->
+  <section id="panel-known" role="tabpanel" aria-labelledby="tab-known" class="layout">
+    <form id="known-form" class="panel" autocomplete="off">
+      <div>
+        <label for="formula">Framework formula</label>
+        <input id="formula" list="formula-list" placeholder="MnBO3" spellcheck="false" required>
+        <datalist id="formula-list"></datalist>
+      </div>
+      <div>
+        <label for="ion">Working ion</label>
+        <select id="ion" required></select>
+      </div>
+      <div class="row">
+        <button class="primary" type="submit" id="known-go">Show voltage profile</button>
+        <button class="quiet" type="button" id="example" hidden>Try MnBO3 with Li</button>
+      </div>
+      <div id="known-error" class="error" role="alert" hidden></div>
+      <div id="known-missing" class="notice" hidden>The known-material data was not deployed with this server. Use the custom candidate tab, or run <code>scripts/build_lookup.py</code> and redeploy.</div>
+    </form>
+
+    <div class="panel" id="known-results" aria-live="polite">
+      <p class="empty">Choose a material to compare its predicted voltage with the DFT value for every entry in the dataset.</p>
+    </div>
+  </section>
+
+  <!-- CUSTOM CANDIDATE -->
+  <section id="panel-custom" role="tabpanel" aria-labelledby="tab-custom" class="layout" hidden>
+    <form id="custom-form" class="panel" autocomplete="off">
+      <div>
+        <h2>Candidate</h2>
+        <p class="note" id="template-note">Every field starts at the dataset average. Start from a known material to fill in realistic values, then change what you want to test.</p>
+        <button class="quiet" type="button" id="reset-template">Reset to dataset averages</button>
+      </div>
+      <fieldset>
+        <legend>Chemistry</legend>
+        <div class="fields">
+          <div><label for="c-ion">Working ion</label><select id="c-ion"></select></div>
+          <div><label for="c-crystal">Crystal system</label><select id="c-crystal"></select></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Structure</legend>
+        <div class="fields" id="f-structure"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Energetics and composition summary</legend>
+        <div class="fields" id="f-other"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Elements</legend>
+        <p class="note">Amount is the element count in the electrode composition. Oxidation state and Hubbard U are optional; blank means zero.</p>
+        <div class="tablewrap" style="max-height:none">
+          <table class="elements">
+            <thead><tr><th>Element</th><th>Amount</th><th>Oxidation state</th><th>Hubbard U</th><th><span class="sr" hidden>Remove</span></th></tr></thead>
+            <tbody id="elem-body"></tbody>
+          </table>
+        </div>
+        <datalist id="element-list"></datalist>
+        <button class="quiet" type="button" id="add-elem">Add element</button>
+      </fieldset>
+      <button class="primary" type="submit" id="custom-go">Predict voltage</button>
+      <div id="custom-error" class="error" role="alert" hidden></div>
+    </form>
+
+    <div class="panel" id="custom-results" aria-live="polite">
+      <p class="empty">Set up a candidate and select Predict voltage. You will see the ensemble estimate and how closely the three underlying models agree.</p>
+    </div>
+  </section>
+
+  <footer>
+    Predictions are screening estimates, not measurements. A candidate far from the training data is less reliable, so check how closely the three models agree before trusting a number.
+  </footer>
+</div>
+
+<script>
+"use strict";
+const API = (window.API_BASE || "").replace(/\/$/, "");
+const $ = (s, root = document) => root.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const isNum = v => typeof v === "number" && Number.isFinite(v);
+const fmt = (v, d = 2) => isNum(v) ? v.toFixed(d) : "n/a";
+
+const STRUCT = ["space_group_number", "lattice_a", "lattice_b", "lattice_c", "lattice_alpha", "lattice_beta", "lattice_gamma", "lattice_volume"];
+const LABELS = {
+  space_group_number: "Space group number", lattice_a: "Lattice a", lattice_b: "Lattice b", lattice_c: "Lattice c",
+  lattice_alpha: "Lattice alpha", lattice_beta: "Lattice beta", lattice_gamma: "Lattice gamma", lattice_volume: "Cell volume"
+};
+const UNITS = { lattice_a: "Å", lattice_b: "Å", lattice_c: "Å", lattice_alpha: "°", lattice_beta: "°", lattice_gamma: "°", lattice_volume: "Å³" };
+const pretty = n => LABELS[n] || n.replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+
+const state = { schema: null, catalog: new Map(), manual: new Set() };
+
+async function api(path, opts) {
+  const res = await fetch(API + path, opts);
+  let data = null;
+  try { data = await res.json(); } catch (_) { /* non-JSON error page */ }
+  if (!res.ok) throw new Error((data && data.error) || `Request failed (${res.status}).`);
+  return data;
+}
+function showError(id, msg) { const e = $("#" + id); e.textContent = msg; e.hidden = !msg; }
+
+/* ---------- tabs ---------- */
+function switchTab(name) {
+  for (const t of ["known", "custom"]) {
+    $("#tab-" + t).setAttribute("aria-selected", String(t === name));
+    $("#panel-" + t).hidden = t !== name;
+  }
+}
+$("#tab-known").addEventListener("click", () => switchTab("known"));
+$("#tab-custom").addEventListener("click", () => switchTab("custom"));
+
+/* ---------- known material ---------- */
+function syncIons() {
+  const key = $("#formula").value.trim().toLowerCase();
+  let ions = [];
+  for (const [f, list] of state.catalog) if (f.toLowerCase() === key) { ions = list; break; }
+  if (!ions.length) ions = state.schema.working_ions;
+  const sel = $("#ion"), prev = sel.value;
+  sel.innerHTML = ions.map(i => `<option>${esc(i)}</option>`).join("");
+  if (ions.includes(prev)) sel.value = prev;
+}
+$("#formula").addEventListener("input", syncIons);
+
+async function loadProfile(ev) {
+  if (ev) ev.preventDefault();
+  showError("known-error", "");
+  const btn = $("#known-go"); btn.disabled = true;
+  try {
+    const q = new URLSearchParams({ formula: $("#formula").value.trim(), ion: $("#ion").value });
+    renderProfile(await api("/api/profile?" + q));
+  } catch (e) { showError("known-error", e.message); }
+  finally { btn.disabled = false; }
+}
+$("#known-form").addEventListener("submit", loadProfile);
+$("#example").addEventListener("click", () => { $("#formula").value = "MnBO3"; syncIons(); $("#ion").value = "Li"; loadProfile(); });
+
+function niceTicks(min, max, n = 5) {
+  const raw = (max - min) / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw);
+  const out = [];
+  for (let t = Math.ceil(min / step) * step; t <= max + 1e-9; t += step) out.push(+t.toPrecision(10));
+  return out;
+}
+function profileChart(steps, ion) {
+  const W = 720, H = 380, m = { l: 58, r: 18, t: 16, b: 54 };
+  const xs = steps.map(s => s.x).filter(isNum), ys = steps.flatMap(s => [s.dft, s.ensemble]).filter(isNum);
+  if (!xs.length || !ys.length) return "";
+  let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  if (x0 === x1) { x0 -= .05; x1 += .05; } else { const p = (x1 - x0) * .06; x0 -= p; x1 += p; }
+  if (y0 === y1) { y0 -= .5; y1 += .5; } else { const p = (y1 - y0) * .08; y0 -= p; y1 += p; }
+  const sx = x => m.l + (x - x0) / (x1 - x0) * (W - m.l - m.r);
+  const sy = y => H - m.b - (y - y0) / (y1 - y0) * (H - m.t - m.b);
+  let g = "";
+  for (const t of niceTicks(y0, y1)) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${sy(t)}" y2="${sy(t)}" stroke="#DCE4E9"/><text x="${m.l - 8}" y="${sy(t) + 4}" text-anchor="end">${t}</text>`;
+  for (const t of niceTicks(x0, x1, 6)) g += `<line y1="${m.t}" y2="${H - m.b}" x1="${sx(t)}" x2="${sx(t)}" stroke="#DCE4E9"/><text x="${sx(t)}" y="${H - m.b + 18}" text-anchor="middle">${t}</text>`;
+  g += `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="none" stroke="#B4C1CA"/>`;
+  g += `<text x="${(m.l + W - m.r) / 2}" y="${H - 8}" text-anchor="middle">${esc(ion)} concentration (x)</text>`;
+  g += `<text transform="translate(16 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">Voltage (V)</text>`;
+  for (const s of steps) {
+    if (!isNum(s.x)) continue;
+    const tip = `<title>Entry ${s.id}: DFT ${fmt(s.dft)} V, predicted ${fmt(s.ensemble)} V, model spread ${fmt(s.spread)} V</title>`;
+    if (isNum(s.dft) && isNum(s.ensemble)) g += `<line x1="${sx(s.x)}" x2="${sx(s.x)}" y1="${sy(s.dft)}" y2="${sy(s.ensemble)}" stroke="#9AAAB5"/>`;
+    if (isNum(s.dft)) g += `<circle cx="${sx(s.x)}" cy="${sy(s.dft)}" r="5" fill="#fff" stroke="#12202B" stroke-width="2">${tip}</circle>`;
+    if (isNum(s.ensemble)) g += `<circle cx="${sx(s.x)}" cy="${sy(s.ensemble)}" r="4.5" fill="#0F5BD8">${tip}</circle>`;
+  }
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Predicted versus DFT voltage by ion concentration">${g}</svg>`;
+}
+function renderProfile(d) {
+  const s = d.summary;
+  const rows = d.steps.map(r => `<tr>
+    <td>${fmt(r.x, 3)}</td><td>${fmt(r.dft)}</td><td>${fmt(r.ensemble)}</td>
+    <td>${isNum(r.dft) && isNum(r.ensemble) ? fmt(r.ensemble - r.dft) : "n/a"}</td>
+    <td>${fmt(r.gbr)}</td><td>${fmt(r.svr)}</td><td>${fmt(r.krr)}</td><td>${fmt(r.spread)}</td>
+    <td><button class="quiet" type="button" data-use="${r.id}">Use as starting point</button></td></tr>`).join("");
+  $("#known-results").innerHTML = `
+    <h2>${esc(d.formula)} with ${esc(d.ion)}</h2>
+    <div class="summary">
+      <div class="reading"><div class="lcd">${s.entries}</div><div class="cap">Entries in dataset</div></div>
+      <div class="reading"><div class="lcd">${fmt(s.mean_predicted)}<small>V</small></div><div class="cap">Mean predicted voltage</div></div>
+      <div class="reading"><div class="lcd">${fmt(s.mae)}<small>V</small></div><div class="cap">Mean error vs DFT</div></div>
+    </div>
+    <div class="legend">
+      <span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#fff" stroke="#12202B" stroke-width="2"/></svg>DFT reference</span>
+      <span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#0F5BD8"/></svg>Model prediction</span>
+    </div>
+    ${profileChart(d.steps, d.ion)}
+    <p class="note">Each point is one DFT entry, and several entries can share the same ion concentration. Hover a point for its values. The grey line shows the prediction error for that entry.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Ion conc. x</th><th>DFT (V)</th><th>Predicted (V)</th><th>Error (V)</th><th>GBR (V)</th><th>SVR (V)</th><th>KRR (V)</th><th>Spread (V)</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+}
+$("#known-results").addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-use]"); if (!b) return;
+  try {
+    const t = await api("/api/template/" + b.dataset.use);
+    applyTemplate(t);
+    switchTab("custom");
+    $("#custom-form").scrollIntoView();
+  } catch (e) { showError("known-error", e.message); }
+});
+
+/* ---------- custom candidate ---------- */
+const fieldHTML = f => {
+  const u = UNITS[f.name] ? ` <span class="unit">(${UNITS[f.name]})</span>` : "";
+  const step = f.name === "space_group_number" ? "1" : "any";
+  return `<div><label for="n-${esc(f.name)}">${esc(pretty(f.name))}${u}</label>
+    <input id="n-${esc(f.name)}" type="number" step="${step}" data-feature="${esc(f.name)}" value="${f.default}"></div>`;
+};
+function buildCustomForm() {
+  const sc = state.schema;
+  const opts = list => list.map(v => `<option>${esc(v)}</option>`).join("");
+  $("#c-ion").innerHTML = opts(sc.working_ions);
+  $("#c-crystal").innerHTML = opts(sc.crystal_systems);
+  const by = Object.fromEntries(sc.numeric.map(f => [f.name, f]));
+  $("#f-structure").innerHTML = STRUCT.filter(n => by[n]).map(n => fieldHTML(by[n])).join("");
+  $("#f-other").innerHTML = sc.numeric.filter(f => !STRUCT.includes(f.name)).map(fieldHTML).join("");
+  $("#element-list").innerHTML = sc.elements.map(e => `<option value="${esc(e)}">`).join("");
+  resetCustom();
+}
+function resetCustom() {
+  const sc = state.schema;
+  state.manual.clear();
+  $("#c-ion").value = sc.default_ion || sc.working_ions[0];
+  $("#c-crystal").value = sc.default_crystal_system || sc.crystal_systems[0];
+  for (const f of sc.numeric) { const i = $(`[data-feature="${CSS.escape(f.name)}"]`); if (i) i.value = f.default; }
+  $("#elem-body").innerHTML = "";
+  addElementRow();
+  $("#template-note").textContent = "Every field starts at the dataset average. Start from a known material to fill in realistic values, then change what you want to test.";
+  $("#custom-results").innerHTML = `<p class="empty">Set up a candidate and select Predict voltage. You will see the ensemble estimate and how closely the three models agree.</p>`;
+  showError("custom-error", "");
+}
+function addElementRow(e = {}) {
+  const tr = document.createElement("tr");
+  const v = x => (x === undefined || x === null || x === 0) ? "" : x;
+  tr.innerHTML = `
+    <td><input list="element-list" data-k="symbol" value="${esc(e.symbol || "")}" aria-label="Element symbol" spellcheck="false" style="width:80px"></td>
+    <td><input type="number" step="any" data-k="amount" value="${v(e.amount)}" aria-label="Amount"></td>
+    <td><input type="number" step="any" data-k="oxidation" value="${v(e.oxidation)}" aria-label="Oxidation state"></td>
+    <td><input type="number" step="any" data-k="hubbard" value="${v(e.hubbard)}" aria-label="Hubbard U"></td>
+    <td><button class="quiet" type="button" data-remove>Remove</button></td>`;
+  $("#elem-body").appendChild(tr);
+}
+function applyTemplate(t) {
+  state.manual.clear();
+  if (t.working_ion) $("#c-ion").value = t.working_ion;
+  if (t.crystal_system) $("#c-crystal").value = t.crystal_system;
+  for (const [k, v] of Object.entries(t.numeric)) { const i = $(`[data-feature="${CSS.escape(k)}"]`); if (i) i.value = v; }
+  $("#elem-body").innerHTML = "";
+  (t.elements.length ? t.elements : [{}]).forEach(addElementRow);
+  $("#template-note").textContent = `Started from ${t.formula} with ${t.ion} (dataset entry ${t.id}). Change any field, then predict.`;
+  $("#custom-results").innerHTML = `<p class="empty">Edit the candidate and select Predict voltage.</p>`;
+}
+$("#reset-template").addEventListener("click", resetCustom);
+$("#add-elem").addEventListener("click", () => addElementRow());
+$("#elem-body").addEventListener("click", ev => { if (ev.target.closest("[data-remove]")) { ev.target.closest("tr").remove(); syncDerived(); } });
+$("#elem-body").addEventListener("input", syncDerived);
+
+/* Fields that can be derived. Typing in one yourself stops it auto-updating. */
+$("#custom-form").addEventListener("input", ev => {
+  const f = ev.target.dataset && ev.target.dataset.feature;
+  if (!f) return;
+  if (f === "lattice_volume" || f === "Number of Elements") state.manual.add(f);
+  if (["lattice_a", "lattice_b", "lattice_c", "lattice_alpha", "lattice_beta", "lattice_gamma"].includes(f)) syncDerived();
+});
+function setIfAuto(name, value) {
+  if (state.manual.has(name)) return;
+  const i = $(`[data-feature="${CSS.escape(name)}"]`); if (i) i.value = value;
+}
+function syncDerived() {
+  const n = [...document.querySelectorAll("#elem-body tr")].filter(tr => $('[data-k="symbol"]', tr).value.trim() && Number($('[data-k="amount"]', tr).value) > 0).length;
+  if (n) setIfAuto("Number of Elements", n);
+  const g = k => Number($(`[data-feature="${k}"]`)?.value);
+  const [a, b, c] = [g("lattice_a"), g("lattice_b"), g("lattice_c")];
+  const r = d => g(d) * Math.PI / 180;
+  const [ca, cb, cg] = [Math.cos(r("lattice_alpha")), Math.cos(r("lattice_beta")), Math.cos(r("lattice_gamma"))];
+  const rad = 1 - ca * ca - cb * cb - cg * cg + 2 * ca * cb * cg;
+  if ([a, b, c].every(x => x > 0) && rad > 0) setIfAuto("lattice_volume", +(a * b * c * Math.sqrt(rad)).toPrecision(8));
+}
+
+function collectPayload() {
+  const numeric = {};
+  document.querySelectorAll("[data-feature]").forEach(i => { numeric[i.dataset.feature] = i.value === "" ? null : Number(i.value); });
+  const elements = [...document.querySelectorAll("#elem-body tr")].map(tr => {
+    const g = k => $(`[data-k="${k}"]`, tr).value;
+    return { symbol: g("symbol").trim(), amount: g("amount"), oxidation: g("oxidation"), hubbard: g("hubbard") };
+  }).filter(e => e.symbol);
+  return { working_ion: $("#c-ion").value, crystal_system: $("#c-crystal").value, numeric, elements };
+}
+
+function scaleSVG(r) {
+  const vals = [r.ensemble, ...Object.values(r.models)];
+  const lo = Math.min(0, Math.floor(Math.min(...vals) - .5)), hi = Math.max(6, Math.ceil(Math.max(...vals) + .5));
+  const W = 640, H = 92, pad = 24, y = 40;
+  const sx = v => pad + (v - lo) / (hi - lo) * (W - 2 * pad);
+  const min = Math.min(...Object.values(r.models)), max = Math.max(...Object.values(r.models));
+  let g = `<rect x="${sx(min) - 3}" y="${y - 16}" width="${sx(max) - sx(min) + 6}" height="32" fill="#0F5BD8" opacity=".14"><title>Range of the three models</title></rect>`;
+  g += `<line x1="${pad}" x2="${W - pad}" y1="${y}" y2="${y}" stroke="#12202B" stroke-width="2"/>`;
+  for (let t = lo; t <= hi; t++) g += `<line x1="${sx(t)}" x2="${sx(t)}" y1="${y - 6}" y2="${y + 6}" stroke="#12202B"/><text x="${sx(t)}" y="${y + 28}" text-anchor="middle" font-size="12" fill="#4B5C69" font-family="Barlow,sans-serif">${t} V</text>`;
+  g += shape("gbr", sx(r.models.gbr), y, 6) + shape("svr", sx(r.models.svr), y, 6) + shape("krr", sx(r.models.krr), y, 6);
+  g += `<path d="M${sx(r.ensemble)} ${y - 13} l10 13 l-10 13 l-10 -13 z" fill="#0F5BD8" stroke="#12202B" stroke-width="2"><title>Ensemble ${fmt(r.ensemble)} V</title></path>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Predicted voltage on a 0 to ${hi} volt scale">${g}</svg>`;
+}
+function shape(name, x, y, s) {
+  const c = { gbr: "#E69F00", svr: "#009E73", krr: "#CC79A7" }[name];
+  if (name === "gbr") return `<circle cx="${x}" cy="${y}" r="${s}" fill="${c}" stroke="#12202B"/>`;
+  if (name === "svr") return `<rect x="${x - s}" y="${y - s}" width="${2 * s}" height="${2 * s}" fill="${c}" stroke="#12202B"/>`;
+  return `<path d="M${x} ${y - s - 1} L${x + s + 1} ${y + s} L${x - s - 1} ${y + s} Z" fill="${c}" stroke="#12202B"/>`;
+}
+function icon(name) { return `<svg width="16" height="16" viewBox="-8 -8 16 16">${shape(name, 0, 0, 5)}</svg>`; }
+
+function renderReadout(r) {
+  const msg = {
+    high: `The three models agree within ${fmt(r.spread)} V.`,
+    medium: `The models differ by ${fmt(r.spread)} V. Treat this estimate as approximate.`,
+    low: `The models differ by ${fmt(r.spread)} V. This candidate may be far from the training data.`
+  }[r.agreement];
+  const warns = r.warnings.length ? `<ul class="warnlist">${r.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : "";
+  $("#custom-results").innerHTML = `
+    <h2>Predicted average voltage</h2>
+    <div class="lcd big" role="status">${fmt(r.ensemble)}<small>V</small></div>
+    <p class="agree ${r.agreement}">${msg}</p>
+    ${scaleSVG(r)}
+    <ul class="models">
+      <li>${icon("gbr")}Gradient boosting <b>${fmt(r.models.gbr)} V</b></li>
+      <li>${icon("svr")}Support vector regression <b>${fmt(r.models.svr)} V</b></li>
+      <li>${icon("krr")}Kernel ridge regression <b>${fmt(r.models.krr)} V</b></li>
+    </ul>
+    ${warns}`;
+}
+$("#custom-form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  showError("custom-error", "");
+  const btn = $("#custom-go"); btn.disabled = true;
+  try {
+    renderReadout(await api("/api/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(collectPayload()) }));
+  } catch (e) { showError("custom-error", e.message); }
+  finally { btn.disabled = false; }
+});
+
+/* ---------- start ---------- */
+(async function init() {
+  const wake = setTimeout(() => { $("#wake").hidden = false; }, 2500);
+  try {
+    state.schema = await api("/api/schema");
+    buildCustomForm();
+    if (state.schema.has_lookup) {
+      const { materials } = await api("/api/materials");
+      state.catalog = new Map(materials);
+      $("#formula-list").innerHTML = materials.map(([f]) => `<option value="${esc(f)}">`).join("");
+      if (state.catalog.has("MnBO3")) $("#example").hidden = false;
+    } else {
+      $("#known-missing").hidden = false;
+      $("#known-go").disabled = true;
+      switchTab("custom");
+    }
+    syncIons();
+  } catch (e) {
+    const f = $("#fatal"); f.textContent = "Could not reach the prediction server: " + e.message; f.hidden = false;
+  } finally { clearTimeout(wake); $("#wake").hidden = true; }
+})();
+</script>
+</body>
+</html>
