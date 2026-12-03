@@ -16,8 +16,8 @@ async def lifespan(app):
     yield
 app = FastAPI(title="Electrode voltage predictor", version="2.0.0", lifespan=lifespan)
 # Browsers on another origin (e.g. a React dev server) are blocked unless the API allows them. Configure with CORS_ORIGINS="https://my-site.com,http://localhost:5173"
-_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST"], allow_headers=["*"])
+_origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["*"])
 app.include_router(known_router)
 
 @functools.lru_cache(maxsize=2048)

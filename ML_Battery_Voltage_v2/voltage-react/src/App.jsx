@@ -25,13 +25,20 @@ export default function App() {
   const [waking, setWaking] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setWaking(true), 2500);
-    api("/health")
-      .then(() => setReady(true))
-      .catch((e) => setErr("Could not reach the prediction server: " + e.message))
-      .finally(() => { clearTimeout(t); setWaking(false); });
-    return () => clearTimeout(t);
-  }, []);
+  let stop = false;
+  const wake = setTimeout(() => setWaking(true), 2500);
+  (async () => {
+    for (let i = 0; i < 40 && !stop; i++) {          // about 2 minutes of retries
+      try { await api("/health"); if (!stop) { setReady(true); setErr(""); } break; }
+      catch (e) {
+        if (i === 39) setErr("Could not reach the prediction server: " + e.message);
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+    }
+    clearTimeout(wake); setWaking(false);
+  })();
+  return () => { stop = true; clearTimeout(wake); };
+}, []);
 
   return (
     <>
