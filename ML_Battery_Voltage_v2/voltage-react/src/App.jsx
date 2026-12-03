@@ -31,10 +31,10 @@ export default function App() {
     const t0 = Date.now();
     while (!stop) {
       try { await api("/health"); if (!stop) { setReady(true); setErr(""); } break; }
-      catch {
-        if (Date.now() - t0 > 180000) setErr("The server is taking longer than usual to start. It will keep trying, or refresh in a minute.");
-        await new Promise((r) => setTimeout(r, 3000));
-      }
+      catch (e) {
+  if (Date.now() - t0 > 20000) setErr(`Cannot reach server (${e.name}: ${e.message}) from ${location.href}`);
+  await new Promise((r) => setTimeout(r, 3000));
+}
     }
     clearTimeout(wake); if (!stop) setWaking(false);
   })();
