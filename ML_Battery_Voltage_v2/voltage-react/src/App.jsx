@@ -28,14 +28,15 @@ export default function App() {
   let stop = false;
   const wake = setTimeout(() => setWaking(true), 2500);
   (async () => {
-    for (let i = 0; i < 40 && !stop; i++) {          // about 2 minutes of retries
+    const t0 = Date.now();
+    while (!stop) {
       try { await api("/health"); if (!stop) { setReady(true); setErr(""); } break; }
-      catch (e) {
-        if (i === 39) setErr("Could not reach the prediction server: " + e.message);
+      catch {
+        if (Date.now() - t0 > 180000) setErr("The server is taking longer than usual to start. It will keep trying, or refresh in a minute.");
         await new Promise((r) => setTimeout(r, 3000));
       }
     }
-    clearTimeout(wake); setWaking(false);
+    clearTimeout(wake); if (!stop) setWaking(false);
   })();
   return () => { stop = true; clearTimeout(wake); };
 }, []);
