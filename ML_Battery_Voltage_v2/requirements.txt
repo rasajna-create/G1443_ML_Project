@@ -1,0 +1,14 @@
+fastapi==0.165.0
+gunicorn==23.0.0
+joblib==1.6.0
+lightgbm==4.7.0
+matminer==0.10.1
+numpy==2.5.3
+optuna==5.1.0
+pandas==2.3.3
+pyarrow==26.0.1
+pydantic==2.13.5
+pymatgen==2026.10.24
+scikit-learn==1.9.1
+scipy==1.18.1
+uvicorn==0.54.0

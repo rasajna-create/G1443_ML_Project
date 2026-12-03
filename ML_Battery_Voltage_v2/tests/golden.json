@@ -1,0 +1,68 @@
+[
+ {
+  "input": {
+   "working_ion": "Mg",
+   "framework_composition": {
+    "Mn": 1,
+    "O": 2
+   },
+   "ion_per_fu_discharged": 1,
+   "space_group_number": 62,
+   "crystal_system": "orthorhombic",
+   "lattice_a": 5.0,
+   "lattice_b": 6.0,
+   "lattice_c": 7.0,
+   "lattice_alpha": 90,
+   "lattice_beta": 90,
+   "lattice_gamma": 90
+  },
+  "voltage_V": 2.302
+ },
+ {
+  "input": {
+   "working_ion": "Mg",
+   "framework_composition": {
+    "Mn": 1,
+    "O": 2
+   },
+   "ion_per_fu_discharged": 1,
+   "space_group_number": 62,
+   "crystal_system": "orthorhombic",
+   "lattice_a": 5.0,
+   "lattice_b": 6.0,
+   "lattice_c": 7.0,
+   "lattice_alpha": 90,
+   "lattice_beta": 90,
+   "lattice_gamma": 90,
+   "dft": {
+    "computed_for_ion": "Mg",
+    "energy_above_hull_charged": 0,
+    "energy_above_hull_discharged": 0.05,
+    "electrode_energy": -30,
+    "electrode_correction": -2.7,
+    "max_volume_change": 0.1
+   }
+  },
+  "voltage_V": 2.394
+ },
+ {
+  "input": {
+   "working_ion": "Li",
+   "framework_composition": {
+    "Fe": 1,
+    "P": 1,
+    "O": 4
+   },
+   "ion_per_fu_discharged": 1,
+   "space_group_number": 62,
+   "crystal_system": "orthorhombic",
+   "lattice_a": 5.0,
+   "lattice_b": 6.0,
+   "lattice_c": 7.0,
+   "lattice_alpha": 90,
+   "lattice_beta": 90,
+   "lattice_gamma": 90
+  },
+  "voltage_V": 3.495
+ }
+]

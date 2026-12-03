@@ -1,0 +1,6 @@
+.env
+node_modules/
+**/voltage-react/dist/
+__pycache__/
+.pytest_cache/
+.venv/

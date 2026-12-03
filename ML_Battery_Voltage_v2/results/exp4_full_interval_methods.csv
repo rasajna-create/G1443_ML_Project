@@ -1,0 +1,4 @@
+,coverage,worst_bin_coverage,mean_width
+plain,0.8992,0.8788,1.5828
+normalised,0.8994,0.8835,1.8014
+mondrian,0.8994,0.8678,1.6029

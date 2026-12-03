@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: electrode-voltage-api
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -c gunicorn.conf.py api.main:app
+    healthCheckPath: /health
+    envVars:
+      - {key: OMP_NUM_THREADS, value: "1"}
+      - {key: OPENBLAS_NUM_THREADS, value: "1"}
+      - {key: WEB_CONCURRENCY, value: "1"}   # free tier: 512 MB RAM

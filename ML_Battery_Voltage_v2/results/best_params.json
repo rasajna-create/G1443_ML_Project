@@ -1,0 +1,58 @@
+{
+ "gbr_lite": {
+  "params": {
+   "learning_rate": 0.03304170624505039,
+   "max_leaf_nodes": 86,
+   "min_samples_leaf": 18,
+   "l2_regularization": 0.014078492683506132,
+   "max_features": 0.32205147770951914
+  },
+  "cv_mae": 0.5952220567768571
+ },
+ "svr_lite": {
+  "params": {
+   "reduce": "pls",
+   "n_pls": 120,
+   "C": 4.375517173207358,
+   "gamma": 0.004376712630340955,
+   "eps": 0.05454857126926343
+  },
+  "cv_mae": 0.6710357792947536
+ },
+ "krr_lite": {
+  "params": {
+   "reduce": "none",
+   "alpha": 0.15702970884055384,
+   "gamma": 0.0030405325392865654
+  },
+  "cv_mae": 0.6920932831509584
+ },
+ "gbr_full": {
+  "params": {
+   "learning_rate": 0.03592756156441621,
+   "max_leaf_nodes": 67,
+   "min_samples_leaf": 9,
+   "l2_regularization": 5.567206570725345,
+   "max_features": 0.3239812099170377
+  },
+  "cv_mae": 0.40974262955380264
+ },
+ "svr_full": {
+  "params": {
+   "reduce": "pls",
+   "n_pls": 120,
+   "C": 4.375517173207358,
+   "gamma": 0.004376712630340955,
+   "eps": 0.05454857126926343
+  },
+  "cv_mae": 0.4758215982048329
+ },
+ "krr_full": {
+  "params": {
+   "reduce": "none",
+   "alpha": 0.007040294963807562,
+   "gamma": 0.0007909598336024076
+  },
+  "cv_mae": 0.49607935955696864
+ }
+}

@@ -1,0 +1,95 @@
+{
+ "lite": {
+  "chosen": "gbr+lgbm+svr",
+  "meta_weights": {
+   "gbr": 0.10732423619393455,
+   "lgbm": 0.591381098719667,
+   "svr": 0.32362948264367325
+  },
+  "meta_intercept": -0.03516718589305512,
+  "spread_error_spearman_cv": 0.17130320644497832,
+  "conformal_q": 1.5175749882741072,
+  "conformal_cov_normalised_blind": 0.9191256830601093,
+  "conformal_cov_plain_blind": 0.9245901639344263,
+  "mean_halfwidth_normalised": 1.2516826815764497,
+  "plain_halfwidth": 1.2010620045231089,
+  "applicability_domain": {
+   "threshold": 6.9810921737084275,
+   "frac_out_of_domain": 0.06885245901639345,
+   "mae_in": 0.5298280295787495,
+   "mae_out": 0.5754063573699834,
+   "spearman_dist_err": 0.06065896603166861,
+   "spearman_spread_err_blind": 0.13844724176949597
+  },
+  "weighting": {
+   "none": {
+    "R2": 0.6816712847872156,
+    "MAE": 0.5862924687005362,
+    "RMSE": 1.0157466092645346,
+    "tail_MAE_lt0": 0.820573337499068,
+    "tail_MAE_gt4_5": 0.9511289297163351
+   },
+   "inv_density": {
+    "R2": 0.6698845480100513,
+    "MAE": 0.601073541539018,
+    "RMSE": 1.0343806784980065,
+    "tail_MAE_lt0": 0.8308297621542806,
+    "tail_MAE_gt4_5": 0.9265805195679376
+   }
+  },
+  "blind_metrics": {
+   "R2": 0.6218916739295715,
+   "MAE": 0.5329662095250312,
+   "RMSE": 0.9548204115906505
+  },
+  "n_blind": 915,
+  "n_dev": 5768,
+  "minutes": 41.7
+ },
+ "full": {
+  "chosen": "gbr+svr",
+  "meta_weights": {
+   "gbr": 0.3475444930402114,
+   "svr": 0.7044162930677702
+  },
+  "meta_intercept": -0.12757641457183322,
+  "spread_error_spearman_cv": 0.1916913452233753,
+  "conformal_q": 1.572564827678635,
+  "conformal_cov_normalised_blind": 0.8961748633879781,
+  "conformal_cov_plain_blind": 0.9245901639344263,
+  "mean_halfwidth_normalised": 0.8982703104473799,
+  "plain_halfwidth": 0.7872432244192683,
+  "applicability_domain": {
+   "threshold": 7.504527905554198,
+   "frac_out_of_domain": 0.06448087431693988,
+   "mae_in": 0.3572899141443157,
+   "mae_out": 0.8220715593419669,
+   "spearman_dist_err": 0.10157132869860475,
+   "spearman_spread_err_blind": 0.17803490473513325
+  },
+  "weighting": {
+   "none": {
+    "R2": 0.8001562048321591,
+    "MAE": 0.40965176697662536,
+    "RMSE": 0.804808968508271,
+    "tail_MAE_lt0": 0.5060479538475334,
+    "tail_MAE_gt4_5": 0.6949760373191944
+   },
+   "inv_density": {
+    "R2": 0.7943313446544109,
+    "MAE": 0.4100726074401317,
+    "RMSE": 0.8164536358251107,
+    "tail_MAE_lt0": 0.49290230855993694,
+    "tail_MAE_gt4_5": 0.6475134707075743
+   }
+  },
+  "blind_metrics": {
+   "R2": 0.820773286056656,
+   "MAE": 0.38725944099312604,
+   "RMSE": 0.6573776662194728
+  },
+  "n_blind": 915,
+  "n_dev": 5768,
+  "minutes": 61.2
+ }
+}

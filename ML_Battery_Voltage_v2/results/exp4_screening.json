@@ -1,0 +1,94 @@
+{
+ "lite": {
+  "coverage_by_true_voltage": {
+   "<0": {
+    "n": 560,
+    "coverage": 0.809
+   },
+   "0-1.5": {
+    "n": 1098,
+    "coverage": 0.91
+   },
+   "1.5-3": {
+    "n": 1551,
+    "coverage": 0.9
+   },
+   "3-4.5": {
+    "n": 1903,
+    "coverage": 0.957
+   },
+   ">4.5": {
+    "n": 656,
+    "coverage": 0.799
+   }
+  },
+  "high_voltage_calls": {
+   "3.5": {
+    "recall": 0.87,
+    "precision": 0.314
+   },
+   "4.0": {
+    "recall": 0.75,
+    "precision": 0.521
+   },
+   "4.5": {
+    "recall": 0.473,
+    "precision": 0.752
+   }
+  },
+  "low_voltage_calls": {
+   "1.5": {
+    "recall": 0.881,
+    "precision": 0.726
+   }
+  },
+  "n_true_gt_4_5": 656,
+  "n_true_lt_1": 1259
+ },
+ "full": {
+  "coverage_by_true_voltage": {
+   "<0": {
+    "n": 560,
+    "coverage": 0.871
+   },
+   "0-1.5": {
+    "n": 1098,
+    "coverage": 0.918
+   },
+   "1.5-3": {
+    "n": 1551,
+    "coverage": 0.891
+   },
+   "3-4.5": {
+    "n": 1903,
+    "coverage": 0.941
+   },
+   ">4.5": {
+    "n": 656,
+    "coverage": 0.8
+   }
+  },
+  "high_voltage_calls": {
+   "3.5": {
+    "recall": 0.954,
+    "precision": 0.327
+   },
+   "4.0": {
+    "recall": 0.864,
+    "precision": 0.515
+   },
+   "4.5": {
+    "recall": 0.66,
+    "precision": 0.799
+   }
+  },
+  "low_voltage_calls": {
+   "1.5": {
+    "recall": 0.963,
+    "precision": 0.744
+   }
+  },
+  "n_true_gt_4_5": 656,
+  "n_true_lt_1": 1259
+ }
+}
