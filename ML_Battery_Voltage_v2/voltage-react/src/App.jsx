@@ -47,6 +47,7 @@ export default function App() {
         <img src={BatteryIconMainWebHeader} alt="" className="logo" width="40" height="40" />
         <strong>Voltage</strong>
         <a href="#try">Predictor</a>
+        <a href="#results">Results</a>
         <a href="#how">About</a>
         <ThemeToggle />
       </nav>
@@ -81,7 +82,8 @@ export default function App() {
       </main>
       <footer>
         Predictions are screening estimates, not accurate values.<br />
-        Check how closely the three models agree as well as the range of errors before trusting the given prediction.
+        Check how closely the three models agree as well as the range of errors before trusting the given prediction.<br />
+        <a href = "https://github.com/rasajna-create/G1443_ML_Project">Github Link</a>
       </footer>
     </>
   );
